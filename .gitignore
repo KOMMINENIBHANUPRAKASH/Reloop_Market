@@ -1,0 +1,26 @@
+# Environment files & secrets (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backend (Maven / Java / Spring Boot)
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/uploads/
+uploads/
+*.log
+
+# Frontend (Vite / React / Node)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

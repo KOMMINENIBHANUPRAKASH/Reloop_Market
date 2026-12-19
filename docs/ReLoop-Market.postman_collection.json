@@ -1,0 +1,599 @@
+{
+  "info": {
+    "name": "ReLoop Market API Collection",
+    "_postman_id": "a64c2b5d-3e8a-4a51-9b9d-7f2e4e85c901",
+    "description": "Complete Postman collection for ReLoop Market including positive workflows and error test cases (400, 401, 403, 404, 409, 422).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api" },
+    { "key": "supplierToken", "value": "" },
+    { "key": "buyerToken", "value": "" },
+    { "key": "verifierToken", "value": "" },
+    { "key": "listingId", "value": "2" },
+    { "key": "requestId", "value": "4" },
+    { "key": "exchangeId", "value": "2" },
+    { "key": "flagId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "01. Health & Auth",
+      "item": [
+        {
+          "name": "Health Check (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Register Organization (201, ORGANIZATION only)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Org Contact\",\n  \"email\": \"postman.org@reloop.local\",\n  \"password\": \"DemoPass123!\",\n  \"organizationName\": \"Postman Reuse Hub\",\n  \"businessType\": \"Makerspace\",\n  \"serviceArea\": \"East Zone\",\n  \"areaCode\": \"560008\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Organization (Supplier Role in Demo) -> Save supplierToken (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('supplierToken', pm.response.json().token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"timbercraft@reloop.local\",\n  \"password\": \"DemoPass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Organization (Buyer Role in Demo) -> Save buyerToken (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('buyerToken', pm.response.json().token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"greenbuild@reloop.local\",\n  \"password\": \"DemoPass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Verifier -> Save verifierToken (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('verifierToken', pm.response.json().token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"verifier@reloop.local\",\n  \"password\": \"DemoPass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User Profile (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplierToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Update Verifier/Org Email & Password (200, Fresh JWT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{verifierToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/auth/credentials",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"DemoPass123!\",\n  \"newEmail\": \"verifier@reloop.local\",\n  \"newPassword\": \"DemoPass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "[Error] Wrong Password -> Invalid email or password (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"timbercraft@reloop.local\",\n  \"password\": \"WrongPass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "[Error] Duplicate Email Registration (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"organizationName\": \"Duplicate Co\",\n  \"businessType\": \"Manufacturer\",\n  \"serviceArea\": \"North Zone\",\n  \"email\": \"timbercraft@reloop.local\",\n  \"password\": \"DemoPass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "[Error] Self-Register Verifier Blocked (403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Blocked Verifier\",\n  \"email\": \"blocked.ver@reloop.local\",\n  \"password\": \"DemoPass123!\",\n  \"role\": \"VERIFIER\",\n  \"organizationName\": \"Fake Org\",\n  \"businessType\": \"Verifier\",\n  \"serviceArea\": \"Metro\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Material Listings",
+      "item": [
+        {
+          "name": "Create Material Listing (Supplier, 201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('listingId', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{supplierToken}}" }
+            ],
+            "url": "{{baseUrl}}/material-listings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Reclaimed Pine Beams\",\n  \"category\": \"WOOD\",\n  \"description\": \"Dry structural pine beams from retail fixture de-fit\",\n  \"composition\": \"Untreated kiln-dried pine\",\n  \"dimensions\": \"240cm x 10cm x 5cm\",\n  \"quantity\": 30,\n  \"unit\": \"UNITS\",\n  \"conditionGrade\": \"GOOD\",\n  \"location\": \"North Industrial Park, Bay 2\",\n  \"areaCode\": \"560001\",\n  \"pickupTerms\": \"Weekdays 09:00-17:00\",\n  \"pickupWindowStart\": \"2026-12-20T09:00:00\",\n  \"pickupWindowEnd\": \"2027-01-10T17:00:00\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Search & Filter Listings (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{baseUrl}}/material-listings?category=WOOD&condition=GOOD&page=0&size=9&sort=newest"
+          }
+        },
+        {
+          "name": "Get Listing Details (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{baseUrl}}/material-listings/{{listingId}}"
+          }
+        },
+        {
+          "name": "[Error] Unauthenticated Search (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/material-listings?category=WOOD&condition=GOOD&page=0"
+          }
+        },
+        {
+          "name": "[Error] Validation Failure - Negative Qty & Invalid Window (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{supplierToken}}" }
+            ],
+            "url": "{{baseUrl}}/material-listings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"category\": \"WOOD\",\n  \"description\": \"Invalid\",\n  \"composition\": \"Pine\",\n  \"quantity\": -5,\n  \"unit\": \"KG\",\n  \"conditionGrade\": \"GOOD\",\n  \"location\": \"Bay 1\",\n  \"pickupTerms\": \"Mon\",\n  \"pickupWindowStart\": \"2026-12-25T09:00:00\",\n  \"pickupWindowEnd\": \"2026-12-20T17:00:00\"\n}"
+            }
+          }
+        },
+        {
+          "name": "[Error] Prohibited Hazardous Material Rejected (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{supplierToken}}" }
+            ],
+            "url": "{{baseUrl}}/material-listings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Asbestos Insulation Wraps\",\n  \"category\": \"OTHER\",\n  \"description\": \"Removed asbestos boiler wraps\",\n  \"composition\": \"Asbestos fiber\",\n  \"quantity\": 15,\n  \"unit\": \"KG\",\n  \"conditionGrade\": \"FAIR\",\n  \"location\": \"Depot 1\",\n  \"pickupTerms\": \"Dock\",\n  \"pickupWindowStart\": \"2026-12-20T09:00:00\",\n  \"pickupWindowEnd\": \"2026-12-28T17:00:00\"\n}"
+            }
+          }
+        },
+        {
+          "name": "[Error] Missing Listing ID (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{baseUrl}}/material-listings/999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Requests & Counter-Offer Negotiation",
+      "item": [
+        {
+          "name": "Buyer Requests Material Quantity (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('requestId', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" }
+            ],
+            "url": "{{baseUrl}}/material-listings/{{listingId}}/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestedQty\": 15,\n  \"proposedTerms\": \"Can collect next Tuesday at 10:00 AM.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Supplier Counters Revised Quantity (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{supplierToken}}" }
+            ],
+            "url": "{{baseUrl}}/exchange-requests/{{requestId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"COUNTER\",\n  \"revisedQty\": 12,\n  \"proposedTerms\": \"12 units ready on rack; keeping 3 spare.\",\n  \"note\": \"Partial stack counter\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Buyer Accepts Counter-Offer & Reserves Qty (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 && pm.response.json().exchangeId) {",
+                  "  pm.collectionVariables.set('exchangeId', pm.response.json().exchangeId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" }
+            ],
+            "url": "{{baseUrl}}/exchange-requests/{{requestId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ACCEPT\",\n  \"note\": \"Agreed on 12 units\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Incoming Requests (Supplier, 200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplierToken}}" }],
+            "url": "{{baseUrl}}/exchange-requests/incoming"
+          }
+        },
+        {
+          "name": "List Outgoing Requests (Buyer, 200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{baseUrl}}/exchange-requests/outgoing"
+          }
+        },
+        {
+          "name": "[Error] Organization Requesting Own Listing (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{supplierToken}}" }
+            ],
+            "url": "{{baseUrl}}/material-listings/1/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestedQty\": 5,\n  \"proposedTerms\": \"Own listing request test\"\n}"
+            }
+          }
+        },
+        {
+          "name": "[Error] Request Exceeds Available Qty (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" }
+            ],
+            "url": "{{baseUrl}}/material-listings/2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestedQty\": 9999,\n  \"proposedTerms\": \"Exceeds available\"\n}"
+            }
+          }
+        },
+        {
+          "name": "[Error] Request on Locked Listing (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" }
+            ],
+            "url": "{{baseUrl}}/material-listings/6/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestedQty\": 5\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Pickup Scheduling & Two-Party Handover",
+      "item": [
+        {
+          "name": "Schedule Collection Slot (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" }
+            ],
+            "url": "{{baseUrl}}/exchanges/{{exchangeId}}/schedule",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickupSlot\": \"2026-12-23T11:00:00\",\n  \"pickupNotes\": \"Pickup van at North Dock\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirm Handover - Supplier (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{supplierToken}}" }
+            ],
+            "url": "{{baseUrl}}/exchanges/{{exchangeId}}/handover",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmedQty\": 12,\n  \"notes\": \"Counted 12 beams at loading gate.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirm Handover - Buyer (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" }
+            ],
+            "url": "{{baseUrl}}/exchanges/{{exchangeId}}/handover",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmedQty\": 12,\n  \"notes\": \"Received 12 beams intact.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List My Exchanges (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{baseUrl}}/exchanges"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Flags, Verifier Queue & Notifications",
+      "item": [
+        {
+          "name": "Flag Questionable Listing (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('flagId', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{buyerToken}}" }
+            ],
+            "url": "{{baseUrl}}/material-listings/5/flags",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Condition verification requested\",\n  \"details\": \"Please confirm canvas panels are mold-free.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verifier List Open Flags (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{verifierToken}}" }],
+            "url": "{{baseUrl}}/verifier/flags?status=OPEN"
+          }
+        },
+        {
+          "name": "Verifier Review Flag - Dismiss (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{verifierToken}}" }
+            ],
+            "url": "{{baseUrl}}/verifier/flags/{{flagId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"DISMISS\",\n  \"resolutionNotes\": \"Dry indoor storage verified.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verifier List Disputed Exchanges (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{verifierToken}}" }],
+            "url": "{{baseUrl}}/verifier/disputes"
+          }
+        },
+        {
+          "name": "Verifier Resolve Seeded Dispute #3 (200)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{verifierToken}}" }
+            ],
+            "url": "{{baseUrl}}/verifier/exchanges/3/resolve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"VERIFY\",\n  \"verifiedQty\": 26.5,\n  \"resolutionNotes\": \"Dry offcut weight confirmed at 26.5 kg after removing damp edges.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Notification Inbox (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{verifierToken}}" }],
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "[Error] Non-Verifier Accessing Moderation Queue (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }],
+            "url": "{{baseUrl}}/verifier/disputes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Circularity Reports & CSV Export",
+      "item": [
+        {
+          "name": "Get Circularity Report (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{verifierToken}}" }],
+            "url": "{{baseUrl}}/reports/circularity"
+          }
+        },
+        {
+          "name": "Get Circularity Report Filtered by Category (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{supplierToken}}" }],
+            "url": "{{baseUrl}}/reports/circularity?category=WOOD&status=VERIFIED"
+          }
+        },
+        {
+          "name": "Export Circularity CSV (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{verifierToken}}" }],
+            "url": "{{baseUrl}}/reports/circularity/export"
+          }
+        },
+        {
+          "name": "[Error] Invalid Report Date Range (400)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{verifierToken}}" }],
+            "url": "{{baseUrl}}/reports/circularity?fromDate=2026-12-30&toDate=2026-12-01"
+          }
+        }
+      ]
+    }
+  ]
+}

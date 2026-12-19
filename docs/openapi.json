@@ -1,0 +1,3074 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ReLoop Market API",
+    "description": "Reusable Materials Marketplace API – Circular economy exchange workflow (SDG 9 & SDG 12)",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Generated server url"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Notifications",
+      "description": "In-app alerts and read status management"
+    },
+    {
+      "name": "Exchange Requests & Negotiation",
+      "description": "Request material quantities, negotiate counter-offers with full history, and reserve stock"
+    },
+    {
+      "name": "Circularity Reports",
+      "description": "Verified circularity metrics, category/period/status breakdowns, and CSV export"
+    },
+    {
+      "name": "Moderation & Verifier Queue",
+      "description": "Flag questionable listings, review moderation queue, and resolve handover disputes"
+    },
+    {
+      "name": "Dashboard",
+      "description": "Role-specific dashboard summary metrics"
+    },
+    {
+      "name": "Material Listings",
+      "description": "Create, edit, search, filter, and upload images for reusable material listings"
+    },
+    {
+      "name": "Verifier Profile Moderation",
+      "description": "Verifier-only business profile verification endpoints"
+    },
+    {
+      "name": "Authentication & Profile",
+      "description": "JWT registration, login, and authenticated user profile management"
+    },
+    {
+      "name": "Exchanges & Handover",
+      "description": "Pickup scheduling, two-party handover confirmation, proof uploads, and discrepancy detection"
+    },
+    {
+      "name": "File Storage",
+      "description": "Serve uploaded listing images safely via storage adapter"
+    }
+  ],
+  "paths": {
+    "/api/material-listings/{id}": {
+      "get": {
+        "tags": [
+          "Material Listings"
+        ],
+        "summary": "Get full details of a material listing",
+        "operationId": "getListing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialListingDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Material Listings"
+        ],
+        "summary": "Update an uncommitted listing owned by the logged-in organization",
+        "operationId": "updateListing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialListingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialListingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/profile": {
+      "put": {
+        "tags": [
+          "Authentication & Profile"
+        ],
+        "summary": "Update authenticated user name and writable business profile fields",
+        "operationId": "updateProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/credentials": {
+      "put": {
+        "tags": [
+          "Authentication & Profile"
+        ],
+        "summary": "Update authenticated user login email and/or password (returns fresh JWT)",
+        "operationId": "updateCredentials",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCredentialsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifier/exchanges/{id}/resolve": {
+      "post": {
+        "tags": [
+          "Moderation & Verifier Queue"
+        ],
+        "summary": "Resolve a disputed handover by setting verified quantity or cancelling (Verifier only)",
+        "operationId": "resolveDispute",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveDisputeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/material-listings": {
+      "get": {
+        "tags": [
+          "Material Listings"
+        ],
+        "summary": "Search and filter material listings with server-side pagination",
+        "operationId": "searchListings",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WOOD",
+                "METAL",
+                "PACKAGING",
+                "TEXTILES",
+                "PLASTICS",
+                "FIXTURES",
+                "EVENT_SUPPLIES",
+                "PAPER_CARDBOARD",
+                "GLASS",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "condition",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LIKE_NEW",
+                "GOOD",
+                "FAIR",
+                "SALVAGE_REUSABLE"
+              ]
+            }
+          },
+          {
+            "name": "minQty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxQty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "areaCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxDistanceKm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "pickupFrom",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "pickupTo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "PAUSED",
+                "LOCKED",
+                "COMPLETED",
+                "FLAGGED",
+                "REMOVED"
+              ]
+            }
+          },
+          {
+            "name": "mineOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "newest"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 9
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseMaterialListingDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Material Listings"
+        ],
+        "summary": "Create a new reusable material listing (Organization as supplier)",
+        "operationId": "createListing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialListingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialListingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/material-listings/{id}/requests": {
+      "post": {
+        "tags": [
+          "Exchange Requests & Negotiation"
+        ],
+        "summary": "Submit a quantity request and optional proposed terms for another organization's listing",
+        "operationId": "createRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExchangeRequestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRequestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/material-listings/{id}/images": {
+      "post": {
+        "tags": [
+          "Material Listings"
+        ],
+        "summary": "Upload one or more photos for an organization-owned listing",
+        "operationId": "uploadImages",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                },
+                "required": [
+                  "files"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListingImageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/material-listings/{id}/flags": {
+      "post": {
+        "tags": [
+          "Moderation & Verifier Queue"
+        ],
+        "summary": "Flag a questionable, unsafe, or miscategorized listing (Authenticated)",
+        "operationId": "flagListing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFlagRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingFlagDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exchanges/{id}/schedule": {
+      "post": {
+        "tags": [
+          "Exchanges & Handover"
+        ],
+        "summary": "Schedule or update the collection pickup slot (Participating Buyer or Supplier organization)",
+        "operationId": "schedulePickup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleExchangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exchanges/{id}/handover": {
+      "post": {
+        "tags": [
+          "Exchanges & Handover"
+        ],
+        "summary": "Confirm exchanged material quantity as participating Supplier or Buyer organization",
+        "operationId": "confirmHandover",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverConfirmationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exchanges/{id}/handover/proof": {
+      "post": {
+        "tags": [
+          "Exchanges & Handover"
+        ],
+        "summary": "Upload handover proof photo for an exchange",
+        "operationId": "uploadProof",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Authentication & Profile"
+        ],
+        "summary": "Register an Organization account (acts as both Supplier and Buyer) with BusinessProfile",
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Authentication & Profile"
+        ],
+        "summary": "Authenticate credentials and issue JWT bearer token",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifier/profiles/{id}/verify": {
+      "patch": {
+        "tags": [
+          "Verifier Profile Moderation"
+        ],
+        "summary": "Approve or reject a business profile verification status",
+        "operationId": "verifyProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyBusinessProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessProfileDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifier/flags/{id}": {
+      "patch": {
+        "tags": [
+          "Moderation & Verifier Queue"
+        ],
+        "summary": "Dismiss a listing flag or remove the flagged listing (Verifier only)",
+        "operationId": "reviewFlag",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewFlagRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingFlagDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark a notification as read",
+        "operationId": "markRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/read-all": {
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark all notifications as read for the authenticated user",
+        "operationId": "markAllRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "format": "int32"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/material-listings/{id}/status": {
+      "patch": {
+        "tags": [
+          "Material Listings"
+        ],
+        "summary": "Pause or reactivate an uncommitted listing owned by the logged-in organization",
+        "operationId": "updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListingStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialListingDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exchange-requests/{id}": {
+      "get": {
+        "tags": [
+          "Exchange Requests & Negotiation"
+        ],
+        "summary": "Get exchange request details including full negotiation history",
+        "operationId": "getRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRequestDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Exchange Requests & Negotiation"
+        ],
+        "summary": "Accept, reject, counter, or cancel an exchange request based on turn ownership",
+        "operationId": "decideOnRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NegotiationDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeRequestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifier/profiles/pending": {
+      "get": {
+        "tags": [
+          "Verifier Profile Moderation"
+        ],
+        "summary": "List pending business profiles awaiting verifier approval",
+        "operationId": "listPending",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BusinessProfileDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifier/flags": {
+      "get": {
+        "tags": [
+          "Moderation & Verifier Queue"
+        ],
+        "summary": "List listing flags in the verifier moderation queue",
+        "operationId": "listFlags",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "UNDER_REVIEW",
+                "DISMISSED",
+                "RESOLVED_REMOVED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListingFlagDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifier/disputes": {
+      "get": {
+        "tags": [
+          "Moderation & Verifier Queue"
+        ],
+        "summary": "List disputed exchanges with handover quantity mismatches (Verifier only)",
+        "operationId": "listDisputes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExchangeDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/circularity": {
+      "get": {
+        "tags": [
+          "Circularity Reports"
+        ],
+        "summary": "Get circularity report distinguishing listed, requested, reserved, and verified exchanged quantities",
+        "operationId": "getReport",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WOOD",
+                "METAL",
+                "PACKAGING",
+                "TEXTILES",
+                "PLASTICS",
+                "FIXTURES",
+                "EVENT_SUPPLIES",
+                "PAPER_CARDBOARD",
+                "GLASS",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RESERVED",
+                "SCHEDULED",
+                "IN_HANDOVER",
+                "DISPUTED",
+                "VERIFIED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "myOrgOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircularityReportDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/circularity/export": {
+      "get": {
+        "tags": [
+          "Circularity Reports"
+        ],
+        "summary": "Export filtered circularity exchange records as CSV",
+        "operationId": "exportCsv",
+        "parameters": [
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WOOD",
+                "METAL",
+                "PACKAGING",
+                "TEXTILES",
+                "PLASTICS",
+                "FIXTURES",
+                "EVENT_SUPPLIES",
+                "PAPER_CARDBOARD",
+                "GLASS",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RESERVED",
+                "SCHEDULED",
+                "IN_HANDOVER",
+                "DISPUTED",
+                "VERIFIED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "myOrgOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Get current user's notification inbox and unread count",
+        "operationId": "getInbox",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationInboxDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health-controller"
+        ],
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/{filename}": {
+      "get": {
+        "tags": [
+          "File Storage"
+        ],
+        "summary": "Retrieve an uploaded image file",
+        "operationId": "serveFile",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exchanges": {
+      "get": {
+        "tags": [
+          "Exchanges & Handover"
+        ],
+        "summary": "List exchanges for the authenticated participant (or all for Verifier)",
+        "operationId": "listExchanges",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RESERVED",
+                "SCHEDULED",
+                "IN_HANDOVER",
+                "DISPUTED",
+                "VERIFIED",
+                "CANCELLED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExchangeDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exchanges/{id}": {
+      "get": {
+        "tags": [
+          "Exchanges & Handover"
+        ],
+        "summary": "Get details and handover proof status for an exchange",
+        "operationId": "getExchange",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExchangeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exchange-requests/outgoing": {
+      "get": {
+        "tags": [
+          "Exchange Requests & Negotiation"
+        ],
+        "summary": "List outgoing exchange requests submitted by the logged-in organization",
+        "operationId": "listOutgoing",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExchangeRequestDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exchange-requests/incoming": {
+      "get": {
+        "tags": [
+          "Exchange Requests & Negotiation"
+        ],
+        "summary": "List incoming exchange requests on the logged-in organization's listings",
+        "operationId": "listIncoming",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExchangeRequestDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dashboard/summary": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Get role-specific summary metrics for the authenticated user",
+        "operationId": "summary",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Authentication & Profile"
+        ],
+        "summary": "Get current authenticated user and business profile",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/material-listings/{id}/images/{imageId}": {
+      "delete": {
+        "tags": [
+          "Material Listings"
+        ],
+        "summary": "Delete an image from an uncommitted listing",
+        "operationId": "deleteImage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "imageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "MaterialListingRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 0
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "WOOD",
+              "METAL",
+              "PACKAGING",
+              "TEXTILES",
+              "PLASTICS",
+              "FIXTURES",
+              "EVENT_SUPPLIES",
+              "PAPER_CARDBOARD",
+              "GLASS",
+              "OTHER"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 0
+          },
+          "composition": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 0
+          },
+          "dimensions": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 0.001
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "KG",
+              "UNITS",
+              "METERS",
+              "SQ_METERS",
+              "LITERS_NON_HAZ",
+              "PALLETS",
+              "BOXES"
+            ]
+          },
+          "conditionGrade": {
+            "type": "string",
+            "enum": [
+              "LIKE_NEW",
+              "GOOD",
+              "FAIR",
+              "SALVAGE_REUSABLE"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 180,
+            "minLength": 0
+          },
+          "areaCode": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90,
+            "minimum": -90
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180,
+            "minimum": -180
+          },
+          "pickupTerms": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "pickupWindowStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickupWindowEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "validPickupWindow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "composition",
+          "conditionGrade",
+          "description",
+          "location",
+          "pickupTerms",
+          "pickupWindowEnd",
+          "pickupWindowStart",
+          "quantity",
+          "title",
+          "unit"
+        ]
+      },
+      "ListingImageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fileUrl": {
+            "type": "string"
+          },
+          "originalFilename": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "fileSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MaterialListingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "supplierId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "supplierUserId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "supplierOrganizationName": {
+            "type": "string"
+          },
+          "supplierBusinessType": {
+            "type": "string"
+          },
+          "supplierVerificationStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "REJECTED"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "WOOD",
+              "METAL",
+              "PACKAGING",
+              "TEXTILES",
+              "PLASTICS",
+              "FIXTURES",
+              "EVENT_SUPPLIES",
+              "PAPER_CARDBOARD",
+              "GLASS",
+              "OTHER"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "composition": {
+            "type": "string"
+          },
+          "dimensions": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "availableQuantity": {
+            "type": "number"
+          },
+          "reservedQuantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "KG",
+              "UNITS",
+              "METERS",
+              "SQ_METERS",
+              "LITERS_NON_HAZ",
+              "PALLETS",
+              "BOXES"
+            ]
+          },
+          "conditionGrade": {
+            "type": "string",
+            "enum": [
+              "LIKE_NEW",
+              "GOOD",
+              "FAIR",
+              "SALVAGE_REUSABLE"
+            ]
+          },
+          "location": {
+            "type": "string"
+          },
+          "areaCode": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "distanceKm": {
+            "type": "number",
+            "format": "double"
+          },
+          "pickupTerms": {
+            "type": "string"
+          },
+          "pickupWindowStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickupWindowEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "LOCKED",
+              "COMPLETED",
+              "FLAGGED",
+              "REMOVED"
+            ]
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListingImageDto"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "organizationName": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0
+          },
+          "businessType": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "serviceArea": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0
+          },
+          "areaCode": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90,
+            "minimum": -90
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180,
+            "minimum": -180
+          }
+        },
+        "required": [
+          "businessType",
+          "name",
+          "organizationName",
+          "serviceArea"
+        ]
+      },
+      "BusinessProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "organizationName": {
+            "type": "string"
+          },
+          "businessType": {
+            "type": "string"
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "REJECTED"
+            ]
+          },
+          "serviceArea": {
+            "type": "string"
+          },
+          "areaCode": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CurrentUserResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto"
+          },
+          "businessProfile": {
+            "$ref": "#/components/schemas/BusinessProfileDto"
+          }
+        }
+      },
+      "UserSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ORGANIZATION",
+              "VERIFIER"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UpdateCredentialsRequest": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1
+          },
+          "newEmail": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 190,
+            "minLength": 0
+          },
+          "newPassword": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 8
+          }
+        },
+        "required": [
+          "currentPassword"
+        ]
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string"
+          },
+          "expiresInMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto"
+          },
+          "businessProfile": {
+            "$ref": "#/components/schemas/BusinessProfileDto"
+          }
+        }
+      },
+      "ResolveDisputeRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "VERIFY",
+              "CANCEL_EXCHANGE"
+            ]
+          },
+          "verifiedQty": {
+            "type": "number",
+            "minimum": 0
+          },
+          "resolutionNotes": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "action",
+          "resolutionNotes"
+        ]
+      },
+      "ExchangeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requestId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingTitle": {
+            "type": "string"
+          },
+          "listingCategory": {
+            "type": "string",
+            "enum": [
+              "WOOD",
+              "METAL",
+              "PACKAGING",
+              "TEXTILES",
+              "PLASTICS",
+              "FIXTURES",
+              "EVENT_SUPPLIES",
+              "PAPER_CARDBOARD",
+              "GLASS",
+              "OTHER"
+            ]
+          },
+          "listingUnit": {
+            "type": "string",
+            "enum": [
+              "KG",
+              "UNITS",
+              "METERS",
+              "SQ_METERS",
+              "LITERS_NON_HAZ",
+              "PALLETS",
+              "BOXES"
+            ]
+          },
+          "listingLocation": {
+            "type": "string"
+          },
+          "listingPickupWindowStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "listingPickupWindowEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supplierUserId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "supplierOrganizationName": {
+            "type": "string"
+          },
+          "buyerUserId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "buyerOrganizationName": {
+            "type": "string"
+          },
+          "agreedQty": {
+            "type": "number"
+          },
+          "pickupSlot": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickupNotes": {
+            "type": "string"
+          },
+          "scheduledByUserId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RESERVED",
+              "SCHEDULED",
+              "IN_HANDOVER",
+              "DISPUTED",
+              "VERIFIED",
+              "CANCELLED"
+            ]
+          },
+          "handoverProof": {
+            "$ref": "#/components/schemas/HandoverProofDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "HandoverProofDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "supplierQty": {
+            "type": "number"
+          },
+          "buyerQty": {
+            "type": "number"
+          },
+          "supplierConfirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "buyerConfirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supplierNotes": {
+            "type": "string"
+          },
+          "buyerNotes": {
+            "type": "string"
+          },
+          "proofUrl": {
+            "type": "string"
+          },
+          "discrepancyFlag": {
+            "type": "boolean"
+          },
+          "verifierId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "verifierName": {
+            "type": "string"
+          },
+          "verifiedQty": {
+            "type": "number"
+          },
+          "resolutionNotes": {
+            "type": "string"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateExchangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "requestedQty": {
+            "type": "number",
+            "minimum": 0.001
+          },
+          "proposedTerms": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "requestedQty"
+        ]
+      },
+      "ExchangeRequestDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingTitle": {
+            "type": "string"
+          },
+          "listingAvailableQty": {
+            "type": "number"
+          },
+          "listingUnit": {
+            "type": "string",
+            "enum": [
+              "KG",
+              "UNITS",
+              "METERS",
+              "SQ_METERS",
+              "LITERS_NON_HAZ",
+              "PALLETS",
+              "BOXES"
+            ]
+          },
+          "supplierProfileId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "supplierUserId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "supplierOrganizationName": {
+            "type": "string"
+          },
+          "buyerProfileId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "buyerUserId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "buyerOrganizationName": {
+            "type": "string"
+          },
+          "requestedQty": {
+            "type": "number"
+          },
+          "proposedTerms": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "COUNTERED",
+              "ACCEPTED",
+              "REJECTED",
+              "CANCELLED"
+            ]
+          },
+          "pendingActorRole": {
+            "type": "string",
+            "enum": [
+              "SUPPLIER",
+              "BUYER",
+              "NONE"
+            ]
+          },
+          "exchangeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "exchangeStatus": {
+            "type": "string",
+            "enum": [
+              "RESERVED",
+              "SCHEDULED",
+              "IN_HANDOVER",
+              "DISPUTED",
+              "VERIFIED",
+              "CANCELLED"
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExchangeRequestHistoryDto"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ExchangeRequestHistoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "actorUserId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "actorName": {
+            "type": "string"
+          },
+          "actorRole": {
+            "type": "string",
+            "enum": [
+              "ORGANIZATION",
+              "VERIFIER"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "COUNTERED",
+              "ACCEPTED",
+              "REJECTED",
+              "CANCELLED"
+            ]
+          },
+          "proposedQty": {
+            "type": "number"
+          },
+          "proposedTerms": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateFlagRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ListingFlagDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingTitle": {
+            "type": "string"
+          },
+          "listingCategory": {
+            "type": "string",
+            "enum": [
+              "WOOD",
+              "METAL",
+              "PACKAGING",
+              "TEXTILES",
+              "PLASTICS",
+              "FIXTURES",
+              "EVENT_SUPPLIES",
+              "PAPER_CARDBOARD",
+              "GLASS",
+              "OTHER"
+            ]
+          },
+          "listingStatus": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "LOCKED",
+              "COMPLETED",
+              "FLAGGED",
+              "REMOVED"
+            ]
+          },
+          "supplierOrganizationName": {
+            "type": "string"
+          },
+          "reporterId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reporterName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "UNDER_REVIEW",
+              "DISMISSED",
+              "RESOLVED_REMOVED"
+            ]
+          },
+          "reviewerId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reviewerName": {
+            "type": "string"
+          },
+          "resolutionNotes": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ScheduleExchangeRequest": {
+        "type": "object",
+        "properties": {
+          "pickupSlot": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickupNotes": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "pickupSlot"
+        ]
+      },
+      "HandoverConfirmationRequest": {
+        "type": "object",
+        "properties": {
+          "confirmedQty": {
+            "type": "number",
+            "minimum": 0
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          },
+          "proofUrl": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "confirmedQty"
+        ]
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 0
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 190,
+            "minLength": 0
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 8
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ORGANIZATION",
+              "VERIFIER"
+            ]
+          },
+          "organizationName": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0
+          },
+          "businessType": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 0
+          },
+          "serviceArea": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 0
+          },
+          "areaCode": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 0
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90,
+            "minimum": -90
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180,
+            "minimum": -180
+          }
+        },
+        "required": [
+          "businessType",
+          "email",
+          "organizationName",
+          "password",
+          "serviceArea"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "minLength": 1
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "VerifyBusinessProfileRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "REJECTED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ReviewFlagRequest": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "DISMISS",
+              "REMOVE_LISTING"
+            ]
+          },
+          "resolutionNotes": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "referenceType": {
+            "type": "string"
+          },
+          "referenceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UpdateListingStatusRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "LOCKED",
+              "COMPLETED",
+              "FLAGGED",
+              "REMOVED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "NegotiationDecisionRequest": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "REJECT",
+              "COUNTER",
+              "CANCEL"
+            ]
+          },
+          "revisedQty": {
+            "type": "number",
+            "minimum": 0.001
+          },
+          "proposedTerms": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 0
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 0
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "CategoryCircularityDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "WOOD",
+              "METAL",
+              "PACKAGING",
+              "TEXTILES",
+              "PLASTICS",
+              "FIXTURES",
+              "EVENT_SUPPLIES",
+              "PAPER_CARDBOARD",
+              "GLASS",
+              "OTHER"
+            ]
+          },
+          "listedQuantity": {
+            "type": "number"
+          },
+          "requestedQuantity": {
+            "type": "number"
+          },
+          "reservedQuantity": {
+            "type": "number"
+          },
+          "verifiedExchangedQuantity": {
+            "type": "number"
+          },
+          "submittedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approvedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "verifiedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "disputedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CircularityReportDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/CircularitySummaryDto"
+          },
+          "byCategory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryCircularityDto"
+            }
+          },
+          "byPeriod": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeriodCircularityDto"
+            }
+          },
+          "byStatus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusCircularityDto"
+            }
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExchangeReportRowDto"
+            }
+          },
+          "methodologyNote": {
+            "type": "string"
+          }
+        }
+      },
+      "CircularitySummaryDto": {
+        "type": "object",
+        "properties": {
+          "listedQuantity": {
+            "type": "number"
+          },
+          "availableQuantity": {
+            "type": "number"
+          },
+          "requestedQuantity": {
+            "type": "number"
+          },
+          "reservedQuantity": {
+            "type": "number"
+          },
+          "verifiedExchangedQuantity": {
+            "type": "number"
+          },
+          "listingsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "submittedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approvedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "verifiedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "disputedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ExchangeReportRowDto": {
+        "type": "object",
+        "properties": {
+          "exchangeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requestId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "listingTitle": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "WOOD",
+              "METAL",
+              "PACKAGING",
+              "TEXTILES",
+              "PLASTICS",
+              "FIXTURES",
+              "EVENT_SUPPLIES",
+              "PAPER_CARDBOARD",
+              "GLASS",
+              "OTHER"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "KG",
+              "UNITS",
+              "METERS",
+              "SQ_METERS",
+              "LITERS_NON_HAZ",
+              "PALLETS",
+              "BOXES"
+            ]
+          },
+          "supplierOrganization": {
+            "type": "string"
+          },
+          "buyerOrganization": {
+            "type": "string"
+          },
+          "agreedQty": {
+            "type": "number"
+          },
+          "verifiedQty": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RESERVED",
+              "SCHEDULED",
+              "IN_HANDOVER",
+              "DISPUTED",
+              "VERIFIED",
+              "CANCELLED"
+            ]
+          },
+          "pickupSlot": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PeriodCircularityDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "listedQuantity": {
+            "type": "number"
+          },
+          "requestedQuantity": {
+            "type": "number"
+          },
+          "reservedQuantity": {
+            "type": "number"
+          },
+          "verifiedExchangedQuantity": {
+            "type": "number"
+          },
+          "submittedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approvedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "verifiedEventsCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StatusCircularityDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "RESERVED",
+              "SCHEDULED",
+              "IN_HANDOVER",
+              "DISPUTED",
+              "VERIFIED",
+              "CANCELLED"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "agreedQuantity": {
+            "type": "number"
+          },
+          "verifiedQuantity": {
+            "type": "number"
+          }
+        }
+      },
+      "NotificationInboxDto": {
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          }
+        }
+      },
+      "PagedResponseMaterialListingDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaterialListingDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "name": "bearerAuth",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
